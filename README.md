@@ -97,8 +97,9 @@ docker run --rm -p 8000:8000 -e PORT=8000 carepoint-agent
    - autoDeploy: включён (каждый push в `main` запускает новый деплой)
    - `SECRET_KEY` генерируется автоматически, в репозитории секретов нет.
 
-Если сервис уже создан вручную (как текущий), применять Blueprint повторно не нужно —
-достаточно push в `main`: сработает autoDeploy.
+Текущий сервис создан вручную через API из публичного repo URL (без GitHub App),
+поэтому после push деплой запускается через API или кнопкой Deploy — см. раздел
+«Автодеплой».
 
 ### Вариант B — Render REST API
 
@@ -166,13 +167,23 @@ curl.exe -s -w "`nHTTP %{http_code}`n" https://<SERVICE_SLUG>.onrender.com/metri
 
 ### Автодеплой
 
-`autoDeploy: true` (в `render.yaml`) и `autoDeploy: "yes"` (при создании через API)
-означают, что любой push в `main` автоматически запускает новый деплой:
+- Если репозиторий подключён к Render через GitHub App (Blueprint или ручное
+  подключение в Dashboard), `autoDeploy` запускает деплой при каждом push в `main`:
 
 ```powershell
 git add .
 git commit -m "Update app"
 git push origin main
+```
+
+- Если сервис создан из **публичного репозитория по URL** без Git-подключения
+  (GitHub webhook отсутствует), push сам по себе деплой не запускает. В этом случае
+  используй кнопку **Deploy** в Dashboard или API:
+
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.render.com/v1/services/<SERVICE_ID>/deploys" `
+  -Headers $headers -Body '{"clearCache":"do_not_clear"}'
 ```
 
 ## Проверка работоспособности
